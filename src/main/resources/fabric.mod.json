@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "fa_fpm_emf_compat",
+  "version": "${version}",
+  "name": "Fresh Animations Player - FPM EMF Compatibility",
+  "description": "Compatibility bridge for Fresh Animations Player Extension, First Person Model and Entity Model Features.",
+  "environment": "client",
+  "authors": ["kandomc26"],
+  "license": "MIT",
+  "depends": {
+    "fabricloader": ">=0.14.0",
+    "minecraft": "1.20.1",
+    "firstperson": ">=2.7.3",
+    "entity_model_features": ">=3.3.12"
+  },
+  "mixins": [
+    "fa_fpm_emf_compat.mixins.json"
+  ]
+}
