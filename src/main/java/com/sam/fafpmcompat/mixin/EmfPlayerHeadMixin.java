@@ -8,18 +8,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Prevents EMF's replacement player-head part from bypassing
- * First Person Model's first-person head hiding.
- *
- * The target and render descriptor were checked against EMF 3.3.12
- * for Minecraft 1.20.1. This is a narrow compatibility patch:
- * third-person rendering and all non-head parts remain untouched.
+ * EMF CEM parts can bypass First Person Model's vanilla ModelPart hiding.
+ * While FPM is rendering the local player in first person, suppress the
+ * CEM head and torso layers that otherwise intersect the camera.
  */
 @Mixin(targets = "traben.entity_model_features.models.parts.EMFModelPartVanilla", remap = false)
 public abstract class EmfPlayerHeadMixin {
-    @Shadow(remap = false)
-    @Final
-    String name;
+    @Shadow(remap = false) @Final String name;
 
     @Inject(
         method = "method_22699(Lnet/minecraft/class_4587;Lnet/minecraft/class_4588;IIFFFF)V",
@@ -27,20 +22,24 @@ public abstract class EmfPlayerHeadMixin {
         cancellable = true,
         remap = false
     )
-    private void faFpmCompat$hideCemHeadInFirstPerson(CallbackInfo ci) {
-        if ("head".equals(this.name) && faFpmCompat$isRenderingPlayer()) {
+    private void faFpmCompat$hideCemPartsInFirstPerson(CallbackInfo ci) {
+        if (faFpmCompat$isRenderingPlayer() && faFpmCompat$shouldHide(this.name)) {
             ci.cancel();
         }
     }
 
+    private static boolean faFpmCompat$shouldHide(String partName) {
+        if (partName == null) return false;
+        return switch (partName) {
+            case "head", "headwear", "body", "jacket" -> true;
+            default -> false;
+        };
+    }
+
     private static boolean faFpmCompat$isRenderingPlayer() {
         try {
-            Class<?> coreClass = Class.forName("dev.tr7zw.firstperson.FirstPersonModelCore");
-            Object core = coreClass.getField("instance").get(null);
-            if (core == null) {
-                return false;
-            }
-            return Boolean.TRUE.equals(coreClass.getMethod("isRenderingPlayer").invoke(core));
+            Class<?> core = Class.forName("dev.tr7zw.firstperson.FirstPersonModelCore");
+            return core.getField("isRenderingPlayer").getBoolean(null);
         } catch (ReflectiveOperationException | LinkageError ignored) {
             return false;
         }
